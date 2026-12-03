@@ -38,3 +38,25 @@ export async function enviarFotoAnimal(asset) {
 
   return supabase.storage.from(BUCKET).getPublicUrl(caminho).data.publicUrl;
 }
+
+// Extrai o caminho do arquivo no bucket a partir da URL pública da foto
+export function caminhoDaFoto(url) {
+  if (!url) return null;
+  const marcador = `/${BUCKET}/`;
+  const i = url.indexOf(marcador);
+  if (i < 0) return null;
+  return decodeURIComponent(url.slice(i + marcador.length).split('?')[0]);
+}
+
+// Remove a foto do bucket. "Melhor esforço": nunca lança erro, para não travar
+// a exclusão/edição do animal caso o arquivo já não exista ou falte a policy.
+export async function removerFotoPorUrl(url) {
+  const caminho = caminhoDaFoto(url);
+  if (!caminho) return false;
+  try {
+    const { error } = await supabase.storage.from(BUCKET).remove([caminho]);
+    return !error;
+  } catch {
+    return false;
+  }
+}

@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text, FlatList, Pressable, RefreshControl, StyleSheet } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 
 import Tela from '../../components/Tela';
 import Avatar from '../../components/Avatar';
@@ -8,7 +9,7 @@ import StatusBadge from '../../components/StatusBadge';
 import Botao from '../../components/Botao';
 import EstadoVazio from '../../components/EstadoVazio';
 import { cores, raio, sombra } from '../../config/theme';
-import { listarAgendamentos, concluirAgendamento } from '../../services/agendamentosService';
+import { listarAgendamentos, concluirAgendamento, excluirAgendamento } from '../../services/agendamentosService';
 import { mensagemDeErro } from '../../utils/erros';
 import { alerta, confirmar } from '../../utils/alerta';
 import { STATUS } from '../../utils/status';
@@ -26,6 +27,7 @@ export default function AgendaScreen() {
   const [filtro, setFiltro] = useState(null);
   const [carregando, setCarregando] = useState(false);
   const [concluindoId, setConcluindoId] = useState(null);
+  const [excluindoId, setExcluindoId] = useState(null);
 
   const carregar = useCallback(async () => {
     try {
@@ -55,6 +57,25 @@ export default function AgendaScreen() {
       await alerta('Não foi possível concluir', mensagemDeErro(e));
     } finally {
       setConcluindoId(null);
+      carregar();
+    }
+  };
+
+  // Exclui um agendamento pendente (libera o horário para novos agendamentos)
+  const handleExcluir = async (ag) => {
+    const ok = await confirmar(
+      'Excluir agendamento',
+      `Excluir o agendamento de ${ag.animal} em ${formatarDataBR(ag.data)} às ${normalizarHorario(ag.horario)}? O horário ficará livre novamente.`,
+      'Excluir'
+    );
+    if (!ok) return;
+    try {
+      setExcluindoId(ag.id);
+      await excluirAgendamento(ag.id);
+    } catch (e) {
+      await alerta('Não foi possível excluir', mensagemDeErro(e));
+    } finally {
+      setExcluindoId(null);
       carregar();
     }
   };
@@ -94,13 +115,24 @@ export default function AgendaScreen() {
             </View>
 
             {item.status === STATUS.PENDENTE ? (
-              <Botao
-                titulo="Concluir serviço"
-                variante="secundario"
-                style={{ marginTop: 14 }}
-                loading={concluindoId === item.id}
-                onPress={() => handleConcluir(item)}
-              />
+              <View style={s.acoes}>
+                <Botao
+                  titulo="Concluir serviço"
+                  variante="secundario"
+                  style={{ flex: 1 }}
+                  loading={concluindoId === item.id}
+                  disabled={excluindoId === item.id}
+                  onPress={() => handleConcluir(item)}
+                />
+                <Pressable
+                  onPress={() => handleExcluir(item)}
+                  disabled={excluindoId !== null || concluindoId !== null}
+                  accessibilityLabel="Excluir agendamento"
+                  style={({ pressed }) => [s.lixeira, pressed && { opacity: 0.7 }, excluindoId === item.id && { opacity: 0.5 }]}
+                >
+                  <Ionicons name="trash-outline" size={22} color={cores.danger} />
+                </Pressable>
+              </View>
             ) : null}
           </View>
         )}
@@ -125,5 +157,7 @@ const s = StyleSheet.create({
   animal: { fontSize: 19, fontWeight: '800', color: cores.text },
   especie: { fontSize: 14, fontWeight: '500', color: cores.muted },
   info: { fontSize: 14, color: cores.muted, marginTop: 3 },
+  acoes: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  lixeira: { width: 52, height: 52, borderRadius: raio.md, backgroundColor: cores.dangerSoft, alignItems: 'center', justifyContent: 'center' },
   rodape: { padding: 20, borderTopWidth: 1, borderTopColor: cores.border, backgroundColor: cores.bg },
 });

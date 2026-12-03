@@ -39,9 +39,9 @@ function Rotas() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="agendamento" options={{ title: 'Novo agendamento' }} />
         <Stack.Screen name="clientes" options={{ title: 'Clientes' }} />
-        <Stack.Screen name="cliente" options={{ title: 'Novo cliente' }} />
+        <Stack.Screen name="cliente" options={{ title: 'Cliente' }} />
         <Stack.Screen name="animais" options={{ title: 'Animais' }} />
-        <Stack.Screen name="animal" options={{ title: 'Novo animal' }} />
+        <Stack.Screen name="animal" options={{ title: 'Animal' }} />
         <Stack.Screen name="servicos" options={{ title: 'Serviços' }} />
         <Stack.Screen name="servico" options={{ title: 'Serviço' }} />
       </Stack.Protected>

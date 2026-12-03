@@ -89,6 +89,30 @@ export async function concluirAgendamento(agendamentoId) {
   return historico;
 }
 
+// Exclui um agendamento PENDENTE (libera o horário na grade).
+// Agendamentos concluídos não podem ser excluídos: já têm registro no histórico.
+export async function excluirAgendamento(agendamentoId) {
+  const { data, error } = await supabase
+    .from('agendamentos')
+    .delete()
+    .eq('id', agendamentoId)
+    .eq('status', STATUS.PENDENTE)
+    .select('id');
+
+  if (error) {
+    if (error.code === '23503') {
+      throw new ErroNegocio('EM_USO', 'Este agendamento já possui histórico e não pode ser excluído.');
+    }
+    throw error;
+  }
+  if (!data || data.length === 0) {
+    throw new ErroNegocio(
+      'NAO_EXCLUIDO',
+      'Não foi possível excluir: o agendamento já foi concluído, já foi excluído ou falta a policy de DELETE no Supabase.'
+    );
+  }
+}
+
 // Histórico: serviço realizado, data e valor pago (opcionalmente de um animal só)
 export async function listarHistorico(animalId = null) {
   let query = supabase
